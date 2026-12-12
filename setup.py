@@ -473,8 +473,10 @@ func has_save() -> bool:
 
     # scripts/components/snowfall.gd
     # Совместим с Godot 4.2, 4.3, 4.4+
+    # Использует CPUParticles2D — надёжно работает во всех версиях Godot 4.x
     files["scripts/components/snowfall.gd"] = '''# snowfall.gd — Компонент анимации падающего снега
 # Совместим с Godot 4.2, 4.3, 4.4+
+# Использует CPUParticles2D — надёжно работает во всех версиях Godot 4.x
 extends Node2D
 
 @export var intensity: int = 50
@@ -485,44 +487,44 @@ extends Node2D
 @export var area_width: float = 720.0
 @export var area_height: float = 1280.0
 
-var _particles: GPUParticles2D
+var _particles: CPUParticles2D
 
 func _ready() -> void:
     _create_snow_particles()
 
 func _create_snow_particles() -> void:
-    _particles = GPUParticles2D.new()
+    _particles = CPUParticles2D.new()
     _particles.amount = intensity
     _particles.lifetime = area_height / fall_speed
     _particles.explosiveness = 0.0
     _particles.randomness = 1.0
     _particles.position = Vector2(area_width / 2.0, -20)
-    
-    # Совместимость с разными версиями Godot 4.x
-    _set_emitter_shape()
-    
-    var material := ParticleProcessMaterial.new()
-    material.direction = Vector3(0, 1, 0)
-    material.spread = 10.0
-    material.initial_velocity_min = fall_speed * 0.8
-    material.initial_velocity_max = fall_speed * 1.2
-    material.gravity = Vector3(0, 10, 0)
-    _particles.process_material = material
-    
+    _particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+    _particles.emission_rect_extents = Vector2(area_width / 2.0, 10.0)
+    _particles.direction = Vector2(0, 1)
+    _particles.spread = 10.0
+    _particles.initial_velocity_min = fall_speed * 0.8
+    _particles.initial_velocity_max = fall_speed * 1.2
+    _particles.gravity = Vector2(wind_drift, 10.0)
+    _particles.scale_amount_min = size_min
+    _particles.scale_amount_max = size_max
+    _particles.color = Color(1.0, 1.0, 1.0, 0.8)
+    _particles.texture = _create_snowflake_texture()
     add_child(_particles)
     _particles.emitting = true
 
-func _set_emitter_shape() -> void:
-    # В Godot 4.3+ API изменился: emission_shape -> emitter_shape
-    # Используем set() для безопасного доступа
-    if "emitter_shape" in _particles:
-        _particles.set("emitter_shape", 1)
-        if "emitter_rect_extents" in _particles:
-            _particles.set("emitter_rect_extents", Vector2(area_width / 2.0, 10.0))
-    elif "emission_shape" in _particles:
-        _particles.set("emission_shape", 1)
-        if "emission_rect_extents" in _particles:
-            _particles.set("emission_rect_extents", Vector2(area_width / 2.0, 10.0))
+func _create_snowflake_texture() -> ImageTexture:
+    var size := 16
+    var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+    var center := Vector2(size / 2.0, size / 2.0)
+    var radius := size / 2.0 - 1.0
+    for x in range(size):
+        for y in range(size):
+            var dist := Vector2(x, y).distance_to(center)
+            var alpha := clampf(1.0 - (dist / radius), 0.0, 1.0)
+            alpha = alpha * alpha
+            image.set_pixel(x, y, Color(1, 1, 1, alpha))
+    return ImageTexture.create_from_image(image)
 
 func set_intensity(new_intensity: int) -> void:
     intensity = new_intensity
