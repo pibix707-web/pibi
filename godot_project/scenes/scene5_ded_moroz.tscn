@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://scene5_ded_moroz"]
+
+[ext_resource type="Script" path="res://scripts/scenes/scene5_ded_moroz.gd" id="1"]
+
+[node name="Scene5DedMoroz" type="Node2D"]
+script = ExtResource("1")
