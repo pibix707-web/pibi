@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://scene3_baba_yaga"]
+
+[ext_resource type="Script" path="res://scripts/scenes/scene3_baba_yaga.gd" id="1"]
+
+[node name="Scene3BabaYaga" type="Node2D"]
+script = ExtResource("1")
