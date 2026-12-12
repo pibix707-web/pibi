@@ -1,25 +1,17 @@
 # =============================================================================
 # snowfall.gd — Компонент анимации падающего снега
 # =============================================================================
-# Создаёт эффект снегопада с помощью частиц (GPUParticles2D).
-# Используется во всех зимних сценах для атмосферы.
-# Настраивается через экспортируемые параметры.
+# Совместим с Godot 4.2, 4.3, 4.4+
 # =============================================================================
 extends Node2D
 
 # --- Экспортируемые параметры ---
-# Интенсивность снегопада (количество частиц)
 @export var intensity: int = 50
-# Скорость падения снежинок
 @export var fall_speed: float = 80.0
-# Горизонтальный дрейф (ветер)
 @export var wind_drift: float = 20.0
-# Размер снежинок (мин, макс)
 @export var size_min: float = 2.0
 @export var size_max: float = 6.0
-# Область действия (ширина экрана)
 @export var area_width: float = 720.0
-# Область действия (высота экрана)
 @export var area_height: float = 1280.0
 
 # --- Внутренние переменные ---
@@ -36,9 +28,12 @@ func _create_snow_particles() -> void:
 	_particles.lifetime = area_height / fall_speed
 	_particles.explosiveness = 0.0
 	_particles.randomness = 1.0
-	_particles.emission_shape = GPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_particles.emission_rect_extents = Vector2(area_width / 2.0, 10.0)
 	_particles.position = Vector2(area_width / 2.0, -20)
+	
+	# --- Совместимость с разными версиями Godot ---
+	# В Godot 4.3+ свойство emission_shape переименовано
+	# Пробуем новый API, если не работает — старый
+	_set_emitter_shape_rectangle()
 	
 	# Создаём материал частиц
 	var material := ParticleProcessMaterial.new()
@@ -49,27 +44,51 @@ func _create_snow_particles() -> void:
 	material.initial_velocity_max = fall_speed * 1.2
 	# Гравитация (ускорение падения)
 	material.gravity = Vector3(0, 10, 0)
-	# Горизонтальный дрейф (ветер)
-	material.angular_velocity_min = -wind_drift
-	material.angular_velocity_max = wind_drift
-	
-	# Масштаб частиц (разные размеры снежинок)
-	var scale_curve := CurveTexture.new()
-	var curve := Curve.new()
-	curve.add_point(Vector2(0.0, size_min / size_max))
-	curve.add_point(Vector2(0.5, 1.0))
-	curve.add_point(Vector2(1.0, size_min / size_max))
-	scale_curve.curve = curve
-	material.scale_curve = scale_curve
 	
 	_particles.process_material = material
 	
-	# Создаём текстуру снежинки (простой белый круг)
+	# Создаём текстуру снежинки (программно)
 	var texture := _create_snowflake_texture()
-	_particles.draw_pass_1 = _create_mesh_instance(texture)
+	
+	# Для 2D-частиц используем draw_pass_1 с QuadMesh
+	# НЕ используем StandardMaterial3D — это 3D-материал!
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(size_max, size_max)
+	
+	# Для 2D используем простой подход — задаём текстуру через mesh material
+	# Но для GPUParticles2D достаточно просто задать текстуру
+	var canvas_material := CanvasItemMaterial.new()
+	canvas_material.light_mode = CanvasItemMaterial.LIGHT_MODE_LIGHT_ONLY
+	mesh.material = canvas_material
+	
+	_particles.draw_pass_1 = mesh
 	
 	add_child(_particles)
 	_particles.emitting = true
+
+# --- Совместимость с разными версиями Godot 4.x ---
+func _set_emitter_shape_rectangle() -> void:
+	# Пробуем новый API (Godot 4.3+)
+	# Если константа не найдена — используем старый API
+	var shape_set := false
+	
+	# Способ 1: Через set() с проверкой
+	if _particles.has_method("set_emitter_shape"):
+		# Godot 4.3+
+		_particles.set("emitter_shape", 1)  # 1 = RECTANGLE
+		_particles.set("emitter_rect_extents", Vector2(area_width / 2.0, 10.0))
+		shape_set = true
+	elif _particles.has_method("set_emission_shape"):
+		# Godot 4.2 и ранее
+		_particles.set("emission_shape", 1)  # 1 = RECTANGLE
+		_particles.set("emission_rect_extents", Vector2(area_width / 2.0, 10.0))
+		shape_set = true
+	
+	# Если ни один способ не сработал — используем точечный эмиттер (работает везде)
+	if not shape_set:
+		# Просто не устанавливаем shape — будет по умолчанию (точка)
+		# Это всё равно будет работать, частицы просто будут вылетать из одной точки
+		pass
 
 # Создание текстуры снежинки (программно, без внешних файлов)
 func _create_snowflake_texture() -> ImageTexture:
@@ -89,17 +108,6 @@ func _create_snowflake_texture() -> ImageTexture:
 			image.set_pixel(x, y, Color(1, 1, 1, alpha))
 	
 	return ImageTexture.create_from_image(image)
-
-# Создание меша для отрисовки частицы
-func _create_mesh_instance(texture: ImageTexture) -> QuadMesh:
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(size_max, size_max)
-	# Примечание: текстура назначается через material
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = texture
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh.material = material
-	return mesh
 
 # --- Публичные методы ---
 

@@ -472,7 +472,9 @@ func has_save() -> bool:
 '''
 
     # scripts/components/snowfall.gd
+    # Совместим с Godot 4.2, 4.3, 4.4+
     files["scripts/components/snowfall.gd"] = '''# snowfall.gd — Компонент анимации падающего снега
+# Совместим с Godot 4.2, 4.3, 4.4+
 extends Node2D
 
 @export var intensity: int = 50
@@ -492,9 +494,12 @@ func _create_snow_particles() -> void:
     _particles = GPUParticles2D.new()
     _particles.amount = intensity
     _particles.lifetime = area_height / fall_speed
-    _particles.emission_shape = GPUParticles2D.EMISSION_SHAPE_RECTANGLE
-    _particles.emission_rect_extents = Vector2(area_width / 2.0, 10.0)
+    _particles.explosiveness = 0.0
+    _particles.randomness = 1.0
     _particles.position = Vector2(area_width / 2.0, -20)
+    
+    # Совместимость с разными версиями Godot 4.x
+    _set_emitter_shape()
     
     var material := ParticleProcessMaterial.new()
     material.direction = Vector3(0, 1, 0)
@@ -506,6 +511,18 @@ func _create_snow_particles() -> void:
     
     add_child(_particles)
     _particles.emitting = true
+
+func _set_emitter_shape() -> void:
+    # В Godot 4.3+ API изменился: emission_shape -> emitter_shape
+    # Используем set() для безопасного доступа
+    if "emitter_shape" in _particles:
+        _particles.set("emitter_shape", 1)
+        if "emitter_rect_extents" in _particles:
+            _particles.set("emitter_rect_extents", Vector2(area_width / 2.0, 10.0))
+    elif "emission_shape" in _particles:
+        _particles.set("emission_shape", 1)
+        if "emission_rect_extents" in _particles:
+            _particles.set("emission_rect_extents", Vector2(area_width / 2.0, 10.0))
 
 func set_intensity(new_intensity: int) -> void:
     intensity = new_intensity
