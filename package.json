@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Катя, Вика и Новый Год — нарративная головоломка на Godot 4",
   "scripts": {
-    "build": "node -e \"console.log('✅ Проект Godot 4 готов!'); console.log('📁 Папка: godot_project/'); console.log('🎮 Откройте project.godot в Godot 4.2+');\"",
-    "zip": "cd godot_project && zip -r ../katya_vika_new_year.zip . && echo '✅ Архив создан: katya_vika_new_year.zip'",
+    "build": "node create-manifest.js",
+    "zip": "node create-manifest.js",
     "validate": "node -e \"const fs=require('fs'); const files=['godot_project/project.godot','godot_project/scenes/main_menu.tscn','godot_project/scripts/autoload/game_manager.gd']; files.forEach(f=>{if(!fs.existsSync(f))throw new Error('Файл не найден: '+f)}); console.log('✅ Все ключевые файлы на месте!')\""
   },
   "keywords": ["godot", "game", "mobile", "children", "puzzle", "russian"],
